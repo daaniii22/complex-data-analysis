@@ -1,0 +1,375 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,top=1.75cm,bottom=1.75cm,left=1.85cm,right=1.85cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,provide=*]{babel}
+\AtBeginDocument{\renewcommand{\tablename}{Tabla}}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array,graphicx,float}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+\usepackage[expansion=false]{microtype}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black,citecolor=blue!60!black]{hyperref}
+
+\definecolor{headerbg}{RGB}{235,241,248}
+\definecolor{accent}{RGB}{24,68,114}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\makeatletter
+\def\@listi{\leftmargin\leftmargini \topsep 2pt \parsep 1pt \itemsep 1pt}
+\makeatother
+\setlength{\parskip}{0.32em}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\graphicspath{{../results/}{../results/entrega4/}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{accent} Grupo F \textbar{} Descubrimiento de Conocimiento en Datos Complejos}
+\fancyhead[R]{\small\color{accent} Entrega 4}
+\fancyfoot[L]{\small ETSISI -- Universidad Politécnica de Madrid}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\headheight}{14pt}
+\setlength{\headsep}{10pt}
+
+\newcommand{\pp}{\,\text{p.p.}}
+\newcommand{\figw}[2]{\includegraphics[width=#1\textwidth]{#2}}
+\newcommand{\note}[1]{{\small\textit{#1}}}
+
+\begin{document}
+
+\begin{center}
+{\color{accent}\large\bfseries EXTRACCIÓN DE CONOCIMIENTO Y PRESENTACIÓN FINAL}\par
+\vspace{0.25em}
+{\LARGE\bfseries Dinámica temporal de la narrativa climática en Wikipedia (2008--2026)}\par
+\vspace{0.22em}
+{\large Análisis multimodal, actividad editorial e informes del IPCC}\par
+\vspace{0.55em}
+Daniel Moraleda Sánchez, Miguel Ángel Morera Hernández, Víctor Pastor López,\par
+David Santiago Ruiz y Juan Pablo Asenjo Seoanes\par
+\small ETSISI -- Universidad Politécnica de Madrid \textbullet{} Diciembre de 2026
+\end{center}
+
+\vspace{0.15em}
+\begin{abstract}
+Estudiamos la evolución de la entradilla del artículo \textit{Climate change} de Wikipedia en inglés entre enero de 2008 y septiembre de 2026 (978 observaciones semanales, 225 meses), integrando señales climáticas, económicas y editoriales en un conjunto de datos publicado bajo principios FAIR. A partir de 376 textos únicos calculamos cuatro familias de indicadores mensuales: actividad editorial (13.469 revisiones), sentimiento mediante traducción y RoBERTuito, distribución temática mediante LDA ($K=5$) y un indicador multi-periodo de términos en auge (816 episodios en 594 lemas). Contrastamos la hipótesis ($H_1$) de si la entradilla incorpora más términos en auge tras los informes del IPCC que en el resto de meses. Con el calendario base de 11 informes observamos 6,07 episodios/mes en ventana frente a 3,37 fuera ($p=0{,}1324$; $d=0{,}355$; IC 95\,\% por bloques $[-0{,}86;\,6{,}54]$): la hipótesis principal no se confirma, pero tampoco se demuestra ausencia de efecto. De forma exploratoria, introducimos la intensidad temática ($D_t$) y comprobamos que la actividad editorial se asocia con la redistribución temática ($q=0{,}0457$ tras FDR), que existen cambios conceptuales profundos sin saltos léxicos (como noviembre de 2013, actualización AR4 a AR5) y que 8 de 10 grandes transformaciones espaciadas perduran a seis meses. Los resultados son observacionales y no establecen relaciones causales.
+\par\smallskip
+\noindent\textbf{Palabras clave:} Wikipedia, IPCC, series temporales, LDA, SARIMAX, datos FAIR, evaluación de hipótesis.
+\end{abstract}
+
+\section{Contexto y construcción del dataset (E1)}
+La entradilla (\textit{lead section}) de Wikipedia constituye una de las principales síntesis públicas de conocimiento científico. Analizar cómo cambia a lo largo de casi dos décadas permite observar si la narrativa enciclopédica sobre el cambio climático se actualiza al ritmo de hitos científicos externos, como los informes del IPCC, o responde sobre todo a dinámicas editoriales internas. No equiparamos un artículo enciclopédico con la opinión pública ni con el consenso científico directo; estudiamos su historial como registro longitudinal trazable.
+
+En la Entrega~1 (\texttt{notebooks/1\_dataset\_creation.ipynb}) se integraron fuentes públicas heterogéneas sobre una cuadrícula semanal continua de domingos (\texttt{W-SUN}) desde enero de 2008 hasta septiembre de 2026 (225 meses). Para evitar fuga de información futura (\textit{look-ahead bias}), todas las series se alinearon mediante \texttt{merge\_asof} (con \texttt{direction="backward"}), desplazando las variables de publicación mensual al primer día del mes siguiente. El recurso se publicó bajo principios FAIR en Hugging Face \cite{dataset2026} y se conserva congelado en \texttt{data/raw/}\allowbreak\texttt{dataset\_clima\_}\allowbreak\texttt{multimodal\_fair.parquet}, con identificadores deterministas UUIDv5, 0 valores nulos en columnas numéricas y licencias documentadas.
+
+\begin{table}[H]
+\centering\small
+\caption{Fuentes, señales y uso analítico en el dataset multimodal publicado (978 semanas, 16 columnas).}
+\label{tab:dataset}
+\begin{tabularx}{\textwidth}{@{}p{0.19\textwidth} L p{0.30\textwidth}@{}}
+\toprule
+\rowcolor{headerbg}\textbf{Fuente} & \textbf{Señales} & \textbf{Frecuencia nativa / papel}\\
+\midrule
+MediaWiki API & Entradilla en wikitext, \texttt{rev\_id}, tamaño en bytes & Continua; snapshot semanal\\
+NOAA GML / CPC & $\text{CO}_2$ (Mauna Loa), $\text{CH}_4$, $\text{N}_2\text{O}$ e índice ONI & Semanal / mensual; contexto físico\\
+NASA GISTEMP & Anomalía térmica global ($^\circ$C) & Mensual; contexto físico\\
+Yahoo Finance & Precio de cierre del crudo Brent (USD) & Semanal; contexto económico\\
+GDELT (intento) & \texttt{media\_volume\_norm}; sustituto textual en esta captura & Proxy; excluida como prensa externa\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\note{Nota de auditoría: la tarjeta inicial de Hugging Face indica 977 registros, pero el Parquet congelado contiene 978 semanas completas; trabajamos sobre el recuento verificado. Además, en la ejecución de E1 la API de GDELT no respondió y \texttt{media\_volume\_norm} se rellenó con la variación absoluta normalizada de longitud del texto, por lo que no se usa como cobertura mediática externa.}
+
+\section{Preparación, indicadores e hipótesis (E2)}
+\subsection{Limpieza del corpus, baja unicidad y extracción de indicadores}
+En \texttt{2\_processing\_analysis.ipynb} se limpió el wikitext con \texttt{mwparserfromhell}: eliminación de comentarios HTML, imágenes y referencias; expansión del contenido visible de plantillas científicas (\texttt{convert}, \texttt{CO2}, \texttt{CH4}, \texttt{N2O}, \texttt{chem}); y normalización Unicode NFKC (0 textos vacíos). Al auditar la unicidad semanal observamos una fuerte rigidez editorial: solo \textbf{376 de 978 semanas} (\textbf{38,45\,\%}) corresponden a textos únicos (\texttt{text\_id} distintos), mientras que \textbf{598 semanas (61,15\,\%)} repiten el texto de la semana anterior y \textbf{44 de 225 meses (19,56\,\%)} transcurren sin cambios en la entradilla (rachas idénticas de hasta \textbf{24 semanas}).
+
+Por esa dependencia temporal, modelos como LDA y sentimiento se calcularon sobre los 376 textos únicos antes de proyectarlos a la serie semanal y agregar por mes. Además, una primera exploración mostró que las correlaciones en niveles entre texto y clima (p.\,ej., sentimiento frente a $\text{CO}_2$, $r=-0{,}68$) desaparecían al diferenciar mes a mes ($|r|\le 0{,}20$), confirmando tendencias compartidas espurias y la necesidad de métodos formales de series temporales.
+
+\begin{table}[H]
+\centering\small
+\caption{Indicadores mensuales construidos en E2 y refinamiento multi-periodo de E3.}
+\label{tab:indicadores}
+\begin{tabularx}{\textwidth}{@{}p{0.21\textwidth} L p{0.27\textwidth}@{}}
+\toprule
+\rowcolor{headerbg}\textbf{Indicador} & \textbf{Método de cálculo} & \textbf{Resumen descriptivo}\\
+\midrule
+Actividad editorial & Conteo mensual del historial completo de revisiones del artículo (no solo la entradilla). & 13.469 revisiones; media 59,86/mes (mediana 35,0)\\
+Sentimiento medio ($S_t$) & Traducción frase a frase inglés--español (\texttt{Helsinki-NLP}) y RoBERTuito \cite{perez2022}: $P_{\text{pos}}-P_{\text{neg}}$. & Media $-0{,}285$; 84\,\% semanas neutras y 16\,\% negativas\\
+Distribución temática & LDA \cite{blei2003} ($K=5$) entrenado sobre 1.023 frases únicas y promediado por mes. & Coherencia $c_v=0{,}437$; diversidad top-8: 0,70 (28/40 palabras)\\
+Términos en auge ($Y_t$) & Lemas \texttt{spaCy}, frecuencia por mil palabras ($\ge 3\text{\textperthousand}$ en las 12 semanas posteriores y razón $\ge 3$ frente a las 12 previas). & E2 (\texttt{argmax}): 594 episodios. E3 (multi-periodo): 816 en 594 lemas (+37,4\,\%)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Los cinco tópicos LDA se interpretan como: \textbf{T0}, temperatura, hielo y nivel del mar; \textbf{T1}, sistema terrestre y meteorología; \textbf{T2}, ciencia y salud; \textbf{T3}, emisiones, límites e informes; y \textbf{T4}, energía y combustibles fósiles. Entre $K=3$ y $8$ se obtuvieron coherencias $c_v$ muy próximas ($0{,}456$; $0{,}435$; $0{,}437$; $0{,}435$; $0{,}451$ y $0{,}479$), eligiéndose $K=5$ por interpretabilidad temática. En E3 se corrigió el sesgo de E2 (que solo retenía un pico máximo por palabra) agrupando semanas contiguas que superan el umbral en episodios distintos, lo que recuperó reactivaciones (p.\,ej., \textit{adaptation} pasa de 1 salto en 2023 a sus 4 oleadas en 2009, 2011, 2021 y 2023). Al emplear una ventana centrada de 12 semanas, este indicador es estrictamente retrospectivo.
+
+\subsection{Calidad metodológica de la hipótesis (\texorpdfstring{$H_1$}{H1}) y ampliaciones exploratorias}
+Para evitar formular una pregunta meramente descriptiva, explicitamos las propiedades y el protocolo de evaluación de $H_1$:
+\begin{itemize}
+\item \textbf{Características de una buena hipótesis:} es una \textbf{afirmación} falsable; es \textbf{medible y no ambigua} mediante $\Delta=\overline{Y}_{I=1}-\overline{Y}_{I=0}$, donde $Y_t$ es \texttt{terminos\_en\_auge\_multi} e $I_t=1$ marca el mes de publicación de un informe oficial del IPCC (calendario base de 11 hitos) y los dos siguientes ($K=3$); está \textbf{basada en datos} (978 semanas / 219 meses evaluables); y es \textbf{relevante}, porque evalúa si la entradilla reacciona sistemáticamente a publicaciones científicas de referencia.
+\item \textbf{Tipo de hipótesis:} es \textbf{comparativa} (contrasta meses en ventana post-IPCC frente al resto) con una vertiente \textbf{predictiva} evaluada en E3 mediante \texttt{SARIMAX} durante el ciclo AR6. Al tratarse de un diseño observacional sin aleatorización, \textbf{no es causal}.
+\item \textbf{Los 5 pasos de evaluación:} (1) \textit{Formular} $H_0:\Delta\le 0$ frente a $H_1:\Delta>0$; (2) \textit{Diseñar la validación} respetando la autocorrelación (permutación circular unilateral, bootstrap por bloques y partición cronológica); (3) \textit{Medir} $\Delta$, $d$ de Cohen, IC 95\,\% y tasas de anomalías, fijando como criterio de éxito $\Delta>0$ con $p<0{,}05$ robusto ante multiplicidad y auditoría temporal; (4) \textit{Evaluar el $p$-valor}; y (5) \textit{Concluir} sobre hipótesis, significación, certeza y relevancia.
+\end{itemize}
+
+Las preguntas adicionales sobre intensidad temática ($D_t$), asociaciones editoriales/climáticas, variación del tono y persistencia se formularon tras conocer E3; por ello se etiquetan explícitamente como \textbf{exploratorias} para no alterar retrospectivamente $H_1$.
+
+\section{Minería temporal: evolución y diagnóstico (E3)}
+Siguiendo el marco de series temporales \cite{box2015,hyndman2021,nielsen2019}, en E3 (\texttt{3\_temporal\_analysis.ipynb}) aplicamos visualización conjunta, tendencia Hodrick--Prescott ($\lambda=129.600$), pruebas ADF de estacionariedad, correlogramas ACF/PACF, Ljung--Box y pruebas de estacionalidad anual (Kruskal--Wallis y descomposición aditiva).
+
+\begin{figure}[H]
+\centering
+\figw{0.93}{01_evolucion_indicadores_y_periodos.png}
+\caption{Evolución mensual de términos en auge (multi-periodo), revisiones totales, sentimiento y proporciones LDA. Las franjas corresponden a cuatro cortes históricos definidos en E3 y las líneas punteadas marcan los 11 informes IPCC base.}
+\label{fig:evol}
+\end{figure}
+
+El test ADF confirma estacionariedad en niveles tanto para \texttt{terminos\_en\_auge\_multi} ($p=0{,}0105$) como para \texttt{terminos\_}\allowbreak\texttt{nuevos\_multi} ($p=0{,}0002$). En cambio, \texttt{revisiones\_total} ($p=0{,}4541$) y \texttt{sent\_medio} ($p=0{,}1691$) no son estacionarias en niveles, pero sí en primeras diferencias ($p<0{,}0001$), motivando $d=1$ en el modelado de revisiones. La rigidez del texto explica que \texttt{sent\_medio} ($\text{PACF}(1)=0{,}9665$) y \texttt{topico\_0..4} ($0{,}9452$--$0{,}9815$) muestren escalones persistentes, frente a \texttt{revisiones\_total} ($0{,}5884$) y \texttt{terminos\_en\_auge\_multi} ($0{,}2484$). Ningún indicador del artículo presenta estacionalidad anual (fuerza estacional $\le 0{,}068$; Kruskal--Wallis $p\ge 0{,}798$), en claro contraste con el ciclo anual físico del $\text{CO}_2$ (fuerza $0{,}982$).
+
+\section{Contraste completo de la hipótesis original (\texorpdfstring{$H_1$}{H1})}
+\subsection{Permutación circular, calendario IPCC y corrección FDR}
+Tras descartar las 12 semanas iniciales y finales requeridas por la ventana móvil léxica, el contraste abarca \textbf{219 meses evaluables} (2008-04 a 2026-06). El calendario base verificado (11 informes de AR5, SR1.5, SRCCL, SROCC y AR6) define \textbf{28 meses en ventana} ($K=3$) y \textbf{191 fuera}. Como sensibilidad se evaluaron dos calendarios de 13 informes añadiendo SRREN (2011-05) y SREX en su resumen SPM (2011-11-18) o en su versión completa (2012-03-28), así como ventanas $K\in\{1,2,3,4\}$.
+
+\textbf{Por qué desplazamiento circular y FDR:} como los meses tienen autocorrelación y las ventanas IPCC son contiguas, barajar meses al azar rompería la dependencia temporal e inflaría falsos positivos. El \textbf{desplazamiento circular} desliza la máscara binaria por las 219 posiciones posibles preservando bloques y estructura serial. Asimismo, al evaluar 24 combinaciones (2 indicadores $\times$ 3 calendarios $\times$ 4 ventanas), aplicamos la corrección \textbf{FDR (Benjamini--Hochberg)} para ajustar los $p$-valores ($q$) frente a comparaciones múltiples.
+
+\begin{figure}[H]
+\centering
+\figw{0.96}{03_contraste_hipotesis_ipcc.png}
+\caption{Perfil de rezagos ($\tau\in[-3,+5]$ meses) y distribución nula de diferencias en el contraste por permutación circular ($K=3$).}
+\label{fig:ipcc}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Resultados del contraste por desplazamiento circular ($K=3$) y sensibilidad FDR sobre las 24 especificaciones.}
+\label{tab:contraste}
+\begin{tabularx}{\textwidth}{@{}X l r r r r r@{}}
+\toprule
+\rowcolor{headerbg}\textbf{Indicador} & \textbf{Calendario IPCC} & \textbf{Ventana} & \textbf{Resto} & $\boldsymbol{\Delta}$ & $\boldsymbol{p}_{\text{uni}}$ & $\boldsymbol{q}_{\text{FDR(24)}}$\\
+\midrule
+Léxico E2 (original) & Base 11 (2013--2023) & 4,143 & 2,492 & +1,651 & 0,1826 & 0,3142\\
+Léxico E3 (multiperiodo) & Base 11 (2013--2023) & 6,071 & 3,372 & +2,700 & 0,1324 & 0,2889\\
+Léxico E3 (multiperiodo) & 13, SREX SPM (nov. 2011) & 7,559 & 3,011 & +4,548 & 0,0137 & 0,1644\\
+Léxico E3 (multiperiodo) & 13, SREX completo (mar. 2012) & 6,118 & 3,276 & +2,842 & 0,1142 & 0,2889\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En el calendario base no se rechaza $H_0$ ($p=0{,}1324$; $q=0{,}2889$). El único valor nominal por debajo de $0{,}05$ aparece en \texttt{13\_spm} ($p=0{,}0137$), pero no supera la corrección FDR ($q_{\min}=0{,}1644$). Además, la auditoría directa de \texttt{dataset\_clean.parquet} demostró que la gran reescritura de 2011-11 (37 episodios) comenzó los días 2011-11-06 y 2011-11-13 ---hasta 12 días \textbf{antes} de la salida del SREX SPM el 2011-11-18--- e incorporaba citas del AR4 (2007). Al fechar SREX en su publicación completa (2012-03), la significación desaparece ($p=0{,}1142$).
+
+\subsection{Modelos de intervención SARIMAX}
+En E3 se ajustaron modelos \texttt{SARIMAX(1,0,0)} con \texttt{post\_ipcc\_11} como exógena: sin controles, el coeficiente IPCC no es significativo ni en niveles ($\beta=+2{,}7564$, $p=0{,}0978$) ni en $\log(1+Y_t)$ ($\beta=+0{,}3437$, $p=0{,}1372$), con residuos que rechazan ruido blanco (Ljung--Box lag 12: $p=0{,}0055$). Tampoco aumentan los informes el volumen de revisiones (\texttt{SARIMAX(1,0,1)} sobre $\log(1+\text{rev})$, $p=0{,}7872$). Al añadir $\log(1+\text{revisiones})$ como control, los residuos cumplen ruido blanco ($p=0{,}8278$) y el coeficiente IPCC resulta $p=0{,}0555$ en niveles y $p=0{,}0432$ en escala logarítmica; un resultado limítrofe y dependiente de la especificación, insuficiente por sí solo como confirmación general.
+
+\subsection{Magnitud del efecto (\texorpdfstring{$d$}{d} de Cohen) e incertidumbre por bloques (E4)}
+Dado que un $p$-valor no informa ni de la magnitud práctica ni del margen de error, calculamos la \textbf{$d$ de Cohen} (diferencia estandarizada en desviaciones típicas) y un \textbf{IC al 95\,\% mediante 10.000 remuestreos bootstrap circulares por bloques} (6 y 12 meses), que mantienen unidos tramos consecutivos para respetar la autocorrelación.
+
+\begin{figure}[H]
+\centering
+\figw{0.72}{10_magnitud_efecto_ipcc.png}
+\caption{Tamaño del efecto estandarizado ($d$ de Cohen) e intervalos al 95\,\% por bloques de 6 meses para el calendario base de 11 informes. Se incluye la intensidad temática ($D_t$, definida en la Sección 6) como métrica exploratoria.}
+\label{fig:effect}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Diferencia absoluta ($\Delta$), magnitud ($d$ de Cohen) y sensibilidad de los intervalos al 95\,\% por bloques.}
+\label{tab:magnitud}
+\begin{tabularx}{\textwidth}{@{}X r r r r@{}}
+\toprule
+\rowcolor{headerbg}\textbf{Indicador} & $\boldsymbol{\Delta}$ & $\boldsymbol{d}$ & \textbf{IC 95\,\% (bloques 6m)} & \textbf{IC 95\,\% (bloques 12m)}\\
+\midrule
+Léxico original E2 (episodios/mes) & +1,65 & 0,289 & [--0,82;\, 4,25] & [--0,93;\, 4,33]\\
+Léxico multiperiodo E3 (episodios/mes) & +2,70 & 0,355 & [--0,86;\, 6,54] & [--1,00;\, 6,59]\\
+Intensidad temática E4 ($D_t$, p.p.) & +1,52 & 0,463 & [--0,17;\, 3,27] & [0,05;\, 3,32]\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Diagnóstico integrado de $H_1$:} la hipótesis original \textbf{no se confirma (se matiza)}. El efecto estimado es positivo y moderado ($d=0{,}355$), pero su intervalo al 95\,\% incluye el cero ($[-0{,}86;\,+6{,}54]$) a la vez que es compatible con efectos positivos relevantes. No rechazar $H_0$ no demuestra ausencia de efecto ni independencia del IPCC. De forma exploratoria, $D_t$ también es mayor en ventana ($3{,}84$ frente a $2{,}32\pp$; $p_{\text{uni}}=0{,}0822$; $0{,}0594$ excluyendo el mes de publicación), siendo sensible al tamaño de bloque.
+
+\section{Evaluación predictiva, anomalías y periodos históricos (E3)}
+\subsection{Comparación cronológica de modelos predictivos}
+En E3 se evaluaron modelos \texttt{SARIMA}/\texttt{SARIMAX} (orden seleccionado por AIC solo en entrenamiento), suavizado exponencial (SES y Holt amortiguado), redes LSTM en PyTorch y baselines sobre particiones cronológicas estrictas.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Resultados seleccionados fuera de muestra en E3 (\texttt{results/metricas\_modelos\_temporales.csv}).}
+\label{tab:modelos}
+\begin{tabularx}{\textwidth}{@{}p{0.25\textwidth} L r r@{}}
+\toprule
+\rowcolor{headerbg}\textbf{Serie y horizonte} & \textbf{Modelos comparados} & \textbf{MAE} & \textbf{RMSE}\\
+\midrule
+Revisiones, 1 paso (24m) & \textbf{SARIMA (0,1,1)$\times$(1,0,0,12)} / LSTM / Naive & \textbf{15,160} / 18,806 / 21,292 & \textbf{23,640} / 27,894 / 33,022\\
+Revisiones, 24 pasos & \textbf{Naive últ.} / SARIMA / SES / LSTM & \textbf{15,750} / 18,959 / 19,261 / 28,278 & \textbf{23,779} / 25,056 / 25,222 / 36,733\\
+Sentimiento, 24 pasos & \textbf{SARIMA (1,0,0)} / LSTM / SES & \textbf{0,0206} / 0,0288 / 0,0415 & \textbf{0,0228} / 0,0303 / 0,0435\\
+Auge multi, 48 pasos (AR6) & SARIMA (1,0,0) / SARIMAX base 11 / Cero & 5,5831 / 5,6025 / \textbf{4,6458} & 8,6828 / \textbf{8,5734} / 9,7820\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En \texttt{revisiones\_total} a 1 paso y en \texttt{sent\_medio} a 24 pasos, SARIMA es el mejor modelo y supera pruebas de ruido blanco en residuos (Ljung--Box lag 12: $p=0{,}6206$ y $p=0{,}5204$). Para 2026-09..2027-08 proyecta actividad moderada estable ($\sim$12,36 rev/mes) y tono estable ($-0{,}32$). En \texttt{terminos\_en\_auge\_multi}, incluir \texttt{post\_ipcc\_11} apenas reduce el RMSE un 1,26\,\% (8,6828 a 8,5734) y empeora ligeramente el MAE (5,5831 a 5,6025), aportando una mejora predictiva marginal y mixta. El baseline cero logra el menor MAE (4,6458) por el 57,3\,\% de ceros, pero el peor RMSE (9,7820) al fallar todos los picos.
+
+\subsection{Anomalías y periodos históricos}
+Sobre los residuos de \texttt{SARIMAX(1,0,0)} en $\log(1+Y_t)$ con umbral $Z_{\text{MAD}}>4{,}0$, E3 detectó \textbf{16 meses anómalos de 219 (7,3\,\%)}: 5 dentro de ventanas IPCC (2021-10, 2019-11, 2014-12, 2019-09, 2022-05) y 11 fuera, incluyendo los dos mayores picos absolutos (2020-09 con 45 episodios y 301 revisiones; 2020-03 con 43 episodios y 212 revisiones). Al corregir por los denominadores reales en E4, la tasa de anomalías resulta \textbf{3,1 veces mayor dentro que fuera}: \textbf{5/28 = 17,9\,\%} frente a \textbf{11/191 = 5,8\,\%}, lo que matiza la lectura absoluta sin implicar causalidad.
+
+\begin{figure}[H]
+\centering
+\figw{0.96}{06_deteccion_anomalias_y_regimenes.png}
+\caption{Meses anómalos ($Z_{\text{MAD}}>4{,}0$) dentro y fuera de ventanas IPCC y medias por periodo histórico (Kruskal--Wallis orientativo, sujeto a dependencia serial).}
+\label{fig:anom}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Comparación de los cuatro periodos históricos (E3 sobre 225 meses; $D_t$ de E4 sobre 219 meses evaluables).}
+\label{tab:periodos}
+\begin{tabularx}{\textwidth}{@{}X r r r r r@{}}
+\toprule
+\rowcolor{headerbg}\textbf{Periodo} & \textbf{Rev./mes} & \textbf{Epis./mes} & \textbf{Sentimiento} & \textbf{T0 / T4} & $\boldsymbol{D}$ \textbf{medio (p.p.)}\\
+\midrule
+2008--2012 (AR4 / SRREN-SREX) & 91,5 & 4,55 & --0,215 & 0,128 / 0,147 & 3,38\\
+2013--2018 (Ciclo AR5 / SR1.5) & 28,7 & 1,39 & --0,261 & 0,162 / 0,087 & 1,81\\
+2019--2022 (SRs + Ciclo AR6) & 95,8 & 8,21 & --0,337 & 0,304 / 0,230 & 3,62\\
+2023--2026 (Post-AR6) & 29,3 & 1,09 & --0,362 & 0,316 / 0,301 & 1,26\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Los datos muestran dos oleadas claras de reestructuración (2008--2012 y 2019--2022), seguidas de estabilización reciente con mayor peso de impactos físicos (\texttt{T0}) y energía (\texttt{T4}) y un tono gradualmente más negativo.
+
+\section{Ampliación exploratoria (E4): intensidad temática, asociaciones y persistencia}
+\subsection{Intensidad temática (\texorpdfstring{$D_t$}{Dt}) frente al auge léxico}
+El indicador léxico solo detecta palabras individuales que multiplican su frecuencia de golpe, pero una entradilla puede reequilibrar sus temas sin disparar términos aislados. Para medir la profundidad del cambio reutilizamos las cinco proporciones LDA mensuales $\mathbf{p}_t=(p_{t,0},\dots,p_{t,4})$ mediante la \textbf{distancia de variación total}:
+\[
+D_t=\frac{1}{2}\sum_{k=0}^{4}|p_{t,k}-p_{t-1,k}|\in[0,1].
+\]
+En términos intuitivos, $D_t$ suma cuánto sube y baja cada tema respecto al mes anterior y divide entre 2: $D_t=0{,}10$ indica que \textbf{10 puntos porcentuales (p.p.)} de peso temático cambian de unos tópicos a otros. En los 219 meses evaluables, la media es \textbf{2,51\,p.p.} (mediana \textbf{1,15\,p.p.}) y $D_t$ concuerda con la resolución semanal ($\rho=0{,}719$ frente al máximo cambio semanal de cada mes).
+
+\begin{figure}[H]
+\centering
+\figw{0.96}{07_intensidad_tematica_y_lexica.png}
+\caption{Comparativa mensual entre redistribución temática ($D_t$) y episodios de auge léxico ($Y_t$).}
+\label{fig:intensity}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Casos ilustrativos que muestran que el auge léxico y la redistribución temática miden dimensiones distintas.}
+\label{tab:casos}
+\begin{tabularx}{\textwidth}{@{}l r r r l L@{}}
+\toprule
+\rowcolor{headerbg}\textbf{Mes} & $\boldsymbol{D}$ \textbf{(p.p.)} & \textbf{Rev.} & \textbf{Epis.} & \textbf{IPCC} & \textbf{Cambio principal y contexto verificado}\\
+\midrule
+2013-11 & 11,62 & 12 & 0 & Sí & \texttt{T3} $-11{,}62\pp$; \texttt{T2} $+5{,}45\pp$ (actualización AR4 $\rightarrow$ AR5)\\
+2014-12 & 15,68 & 53 & 16 & Sí & \texttt{T0} $+11{,}65\pp$ (máximo histórico de $D_t$)\\
+2020-09 & 9,37 & 301 & 45 & No & \texttt{T4} $+6{,}15\pp$ (máximo léxico y de revisiones)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La correlación contemporánea entre $D_t$ y el auge léxico es moderada ($\rho=0{,}570$, $p_{\text{circular}}=0{,}0046$). Destaca \textbf{noviembre de 2013}: registra una gran transformación temática ($D=11{,}62\pp$) con apenas 12 revisiones y \textbf{0 episodios léxicos}. Al auditar directamente las instantáneas de \texttt{dataset\_clean.parquet} (\texttt{rev\_id 578547762} del 2013-10-27 frente a \texttt{579793672} del 2013-11-03), comprobamos que en esa semana se actualizó el texto del AR4 al AR5 cambiando la certeza humana de \textit{``more than 90\,\% certain''} a \textit{``95--100\,\% certain''}.
+
+\subsection{Asociaciones con actividad editorial, señales externas y cambio de tono}
+Evaluamos $D_t$ frente a cinco variables (\texttt{revisiones\_total}, $\text{CO}_2$, anomalía térmica, ONI y Brent), en niveles y primeras diferencias, de forma contemporánea y con un mes de retardo (20 combinaciones). Empleamos Spearman con desplazamiento circular bilateral, una sensibilidad centrando los rangos dentro de los cuatro periodos históricos (4.999 desplazamientos) y corrección FDR sobre las 20 pruebas. La proxy textual \texttt{media\_volume\_norm} queda excluida como fuente externa.
+
+\begin{figure}[H]
+\centering
+\figw{0.68}{08_revisiones_transformacion.png}
+\caption{Revisiones mensuales del artículo completo frente a masa temática redistribuida en la entradilla ($D_t$).}
+\label{fig:rev_d}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Asociación de la actividad editorial con $D_t$ y sensibilidad por periodos históricos.}
+\label{tab:assoc}
+\begin{tabularx}{\textwidth}{@{}L r r r r@{}}
+\toprule
+\rowcolor{headerbg}\textbf{Predictor (\texttt{revisiones\_total})} & $\boldsymbol{\rho}$ & $\boldsymbol{q}_{\text{circular}}$ & $\boldsymbol{\rho}_{\text{centrado}}$ & $\boldsymbol{q}_{\text{periodos}}$\\
+\midrule
+Nivel, contemporáneo & 0,395 & 0,0457 & 0,259 & 0,0240\\
+Nivel, retardo 1 mes & 0,399 & 0,0457 & 0,269 & 0,0240\\
+Primera diferencia, contemporánea & 0,081 & 0,9437 & 0,074 & 0,4937\\
+Primera diferencia, retardo 1 mes & 0,151 & 0,1522 & 0,150 & 0,0680\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Ninguna de las 16 combinaciones físico-económicas supera la corrección FDR al 5\,\%.} La actividad editorial en niveles sí se asocia positivamente con $D_t$ incluso tras centrar por periodos ($q=0{,}0240$), pero la señal se debilita al diferenciar, por lo que no se infiere causalidad. En cuanto al \textbf{tono} (2 pruebas exploratorias con FDR), el nivel $S_t$ no se asocia con $D_t$ ($\rho=-0{,}023$, $q=0{,}7260$), mientras que la magnitud del cambio mensual $|\Delta S_t|$ sí ($\rho=0{,}664$, $q=0{,}0091$ circular; $q=0{,}0004$ por periodos), reflejando que las reescrituras temáticas alteran simultáneamente el tono medido sobre el mismo texto.
+
+\subsection{Persistencia de las grandes transformaciones}
+Seleccionamos el decil superior de $D_t$ ($D_t\ge 7{,}33\pp$, 22 meses) y una submuestra de \textbf{10 picos separados al menos seis meses} para reducir solapamientos. Para horizontes $h\in\{1,3,6\}$ meses (excluyendo septiembre de 2026 por cierre parcial), verificamos si $\operatorname{TV}(\mathbf{p}_{t+h},\mathbf{p}_t) < \operatorname{TV}(\mathbf{p}_{t+h},\mathbf{p}_{t-1})$, es decir, si la entradilla sigue más próxima al nuevo estado que al previo.
+
+\begin{figure}[H]
+\centering
+\figw{0.62}{09_persistencia_tematica.png}
+\caption{Porcentaje de grandes cambios temáticos (10 picos espaciados $\ge 6$ meses) que permanecen más cerca del estado posterior a 1, 3 y 6 meses (análisis exploratorio).}
+\label{fig:pers}
+\end{figure}
+
+Tanto en los 22 picos totales (\textbf{22/22}, \textbf{18/22} y \textbf{16/22}) como en los 10 espaciados (\textbf{10/10}, \textbf{9/10} y \textbf{8/10}), alrededor del \textbf{80\,\%} de las grandes transformaciones no se revierte a los seis meses. Esto apunta a una consolidación relativa de los cambios editoriales, sin demostrar consenso ni estabilidad indefinida por tratarse de una selección retrospectiva de tamaño reducido.
+
+\section{Discusión, evaluación crítica y conclusiones}
+\subsection{Conclusiones finales sobre hipótesis y hallazgos}
+Siguiendo los cuatro ejes finales de evaluación:
+\begin{enumerate}
+\item \textbf{Hipótesis ($H_1$):} \textbf{no se confirma (se matiza).} No rechazamos $H_0$ con la evidencia disponible, aunque tampoco demostramos ausencia de efecto.
+\item \textbf{Nivel de significación ($\alpha=0{,}05$):} en el calendario base ($K=3$), la permutación circular da $p=0{,}1324>0{,}05$ y ninguna de las 24 especificaciones de E3 sobrevive a la corrección FDR ($q_{\min}=0{,}1644$). Tampoco ninguna serie físico-económica supera FDR frente a $D_t$.
+\item \textbf{Certeza:} la evidencia es \textbf{no concluyente}. El intervalo de confianza por bloques de $\Delta$ ($[-0{,}86;\,+6{,}54]$) cruza el cero pero abarca efectos positivos notables ($d=0{,}355$), y la tasa de anomalías es mayor dentro de ventanas IPCC (17,9\,\%) que fuera (5,8\,\%), limitada por la baja potencia estadística (11 informes en 18 años) y la fuerte dinámica interna.
+\item \textbf{Relevancia:} el proyecto demuestra que la narrativa climática en Wikipedia no es un espejo automático del calendario del IPCC ni de las series físicas mensuales. Evoluciona a través de cuatro dimensiones diferenciadas: \textbf{actividad editorial}, \textbf{renovación léxica}, \textbf{redistribución temática profunda} ($D_t$, que captura hitos como la actualización AR4$\rightarrow$AR5 sin saltos léxicos, junto al cambio de tono) y \textbf{persistencia} (8 de 10 picos se mantienen a seis meses).
+\end{enumerate}
+
+\subsection{Evaluación crítica: limitaciones, pruebas descartadas y mejoras futuras}
+\begin{itemize}
+\item \textbf{Alcance y sesgos del corpus:} analizamos únicamente la entradilla de un artículo en inglés (estilo enciclopédico y alta repetición: 61,15\,\% de semanas sin cambios), mientras que \texttt{revisiones\_total} contabiliza ediciones del artículo completo (incluidos bots y reversiones). Asimismo, \texttt{media\_volume\_norm} resultó ser una proxy interna de longitud y se descartó como señal mediática.
+\item \textbf{Medición NLP:} el sentimiento combina traducción automática con RoBERTuito (entrenado en tuits), y el LDA tiene coherencia moderada ($c_v=0{,}437$) con solapamiento léxico entre tópicos. Además, al entrenarse LDA y la ventana léxica centrada sobre toda la serie, su uso predictivo es retrospectivo.
+\item \textbf{Pruebas descartadas (\texttt{ARCH}/\texttt{GARCH}):} durante la fase final exploramos modelos de volatilidad condicional sobre los residuos del auge léxico y $D_t$, pero los descartamos del cierre definitivo: el test \texttt{ARCH-LM} no era robusto al 5\,\% tras corregir los 6 contrastes ($q=0{,}0772$), \texttt{ARCH(1)} colapsó a $\alpha=0$, el periodo de prueba (2024-07..2026-06) carecía de ventanas IPCC, y un modelo gaussiano no es adecuado para conteos con un 57,3\,\% de ceros.
+\item \textbf{Mejoras futuras:} sustituir \texttt{SARIMAX} gaussiano por modelos específicos de conteo (\textbf{INGARCH} Poisson o Binomial Negativa); ampliar el corpus al cuerpo completo del artículo, ediciones multilingües, historial de \textit{diffs} y páginas de discusión (\textit{Talk}); incorporar calendarios de cumbres \textbf{COP} y una serie de prensa externa verificada; y entrenar el LDA solo en entrenamiento para validación verdaderamente prospectiva.
+\end{itemize}
+
+\section{Reproducibilidad y trazabilidad}
+El repositorio integra las cuatro entregas de forma limpia y reproducible sin sobreescribir los datos congelados ni los análisis previos. El Notebook 4 se ejecuta íntegramente sobre los artefactos locales de E1--E3 sin requerir acceso a APIs ni reentrenar modelos pesados.
+
+\begin{table}[H]
+\centering\small
+\caption{Correspondencia entre fases, artefactos de código/datos y salidas reproducibles del repositorio.}
+\label{tab:repro}
+\begin{tabularx}{\textwidth}{@{}p{0.10\textwidth} L L@{}}
+\toprule
+\rowcolor{headerbg}\textbf{Fase} & \textbf{Código (\texttt{notebooks/}) y datos} & \textbf{Resultados y documentación}\\
+\midrule
+E1 & \texttt{1\_dataset\_creation.ipynb}; \texttt{data/raw/} & Dataset FAIR en Hugging Face \cite{dataset2026} y \texttt{metadata.md}\\
+E2 & \texttt{2\_processing\_analysis.ipynb}; \texttt{data/processed/} & \texttt{data\_cleaning.md}, \texttt{motivation.md}, figuras en \texttt{figures/}\\
+E3 & \texttt{3\_temporal\_analysis.ipynb} & \texttt{results/} (13 CSV y figuras \texttt{01}--\texttt{06}) y \texttt{analysis\_entrega3.md}\\
+E4 & \texttt{4\_sintesis\_y\_contraste.ipynb} & \texttt{results/entrega4/} (16 CSV y figuras \texttt{07}--\texttt{10})\\
+Cierre & \texttt{README.md}, \texttt{requirements.txt} & \texttt{report/report.pdf} (\texttt{report.tex}) y \texttt{poster/}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Desde la raíz del proyecto (Python 3.12, dependencias fijadas en \texttt{requirements.txt}), la reproducción completa del análisis de Entrega 4 y de la memoria se realiza con:
+\begin{quote}
+\small\ttfamily
+python3 -m pip install -r requirements.txt\\
+python3 -m nbconvert -{}-to notebook -{}-execute -{}-inplace notebooks/4\_sintesis\_y\_contraste.ipynb\\
+cd report \&\& pdflatex report.tex \&\& pdflatex report.tex
+\end{quote}
+Los detalles completos de ejecución histórica de E1--E3 (incluido el modelo \texttt{en\_core\_web\_sm==3.8.0} de \texttt{spaCy}) y la generación del póster se documentan en \texttt{README.md}.
+
+\begin{thebibliography}{9}
+\small
+\bibitem{box2015} Box, G. E. P., Jenkins, G. M., Reinsel, G. C., \& Ljung, G. M. (2015). \textit{Time Series Analysis: Forecasting and Control} (5.ª ed.). Wiley.
+\bibitem{hyndman2021} Hyndman, R. J., \& Athanasopoulos, G. (2021). \textit{Forecasting: Principles and Practice} (3.ª ed.). OTexts.
+\bibitem{nielsen2019} Nielsen, A. (2019). \textit{Practical Time Series Analysis: Prediction with Statistics and Machine Learning}. O'Reilly Media.
+\bibitem{blei2003} Blei, D. M., Ng, A. Y., \& Jordan, M. I. (2003). Latent Dirichlet Allocation. \textit{Journal of Machine Learning Research}, 3, 993--1022.
+\bibitem{perez2022} Pérez, J. M., Giudici, J. C., \& Luque, F. (2021). pysentimiento: A Python Toolkit for Sentiment Analysis and SocialNLP Tasks. \textit{arXiv:2106.09462}.
+\bibitem{dataset2026} Moraleda Sánchez, D., Morera Hernández, M. Á., Pastor López, V., Santiago Ruiz, D., \& Asenjo Seoanes, J. P. (2026). \textit{Multimodal Climate Time Series (2008--2026)}. Hugging Face Datasets. \url{https://huggingface.co/datasets/miguel-mxrxra04/multimodal-climate-change-2008-2026}.
+\bibitem{temas} Material de la asignatura \textit{Descubrimiento de Conocimiento en Datos Complejos} (2026). Tema 4 (análisis de series temporales y evaluación de hipótesis, especialmente Tema 4-4). ETSISI, UPM.
+\end{thebibliography}
+
+\end{document}
