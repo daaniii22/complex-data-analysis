@@ -1,0 +1,7 @@
+seleccion,horizonte,size,sum,mean
+todos_decil_superior,1,22,22,1.0
+todos_decil_superior,3,22,18,0.8181818181818182
+todos_decil_superior,6,22,16,0.7272727272727273
+separados_6_meses,1,10,10,1.0
+separados_6_meses,3,10,9,0.9
+separados_6_meses,6,10,8,0.8
