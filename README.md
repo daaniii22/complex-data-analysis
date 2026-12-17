@@ -1,58 +1,63 @@
-# Multimodal Climate Time Series (2008–2026)
+# Dinámica temporal de la narrativa climática en Wikipedia (2008–2026)
 
-Proyecto de **Descubrimiento de Conocimiento en Datos Complejos** (ETSISI – Universidad Politécnica de Madrid) que analiza la evolución temporal del artículo *Climate change* de Wikipedia en inglés entre enero de 2008 y septiembre de 2026, y su relación con señales físicas climáticas, económicas, mediáticas y el calendario oficial de informes del IPCC.
+Proyecto de **Descubrimiento de Conocimiento en Datos Complejos** (ETSISI – Universidad Politécnica de Madrid, **Grupo F**) que analiza la evolución longitudinal de la entradilla del artículo *Climate change* de Wikipedia en inglés entre enero de 2008 y septiembre de 2026 (`978` observaciones semanales, `225` meses totales, `219` meses evaluables), integrando señales climáticas, económicas, actividad editorial y el calendario oficial de informes del IPCC.
 
-El repositorio cubre el ciclo completo del proyecto a lo largo de cuatro entregas: creación y publicación de un dataset multimodal FAIR (Entrega 1), limpieza, extracción de indicadores NLP y formulación de hipótesis (Entrega 2), análisis de series temporales, contraste formal y modelado predictivo (Entrega 3), y preparación de la memoria y presentación final (Entrega 4).
+El repositorio cubre de principio a fin las cuatro fases de la asignatura: creación y publicación de un dataset multimodal bajo principios FAIR (**E1**), depuración del corpus, extracción de indicadores NLP y formulación de hipótesis (**E2**), minería de series temporales y evaluación predictiva (**E3**), y síntesis estadística final, ampliación exploratoria, memoria científica y póster de defensa (**E4**).
 
 ---
 
-## Resumen del proyecto, hipótesis ($H_1$) y veredicto
+## Hipótesis ($H_1$), calidad metodológica y conclusiones
 
-- **Objetivo:** estudiar si el texto de la entradilla del artículo *Climate change* de Wikipedia cambia de forma sistemática en respuesta a eventos científicos externos (publicación de informes del IPCC) y cómo co-evoluciona con series climáticas y económicas (CO₂, anomalía de temperatura, CH₄, N₂O, índice ONI, precio del crudo Brent y cobertura mediática).
-- **Hipótesis principal ($H_1$):** *En el mes de publicación de un informe del IPCC y en los dos siguientes ($K = 3$ meses), la entradilla del artículo incorpora más términos con un aumento súbito de frecuencia («términos en auge») que en el resto de meses.*
-- **Hipótesis nula ($H_0$):** *No existe diferencia positiva en el número de términos en auge entre los meses posteriores a un informe del IPCC y el resto de meses.*
-- **Veredicto final:** **$H_1$ refutada (no se rechaza $H_0$).**
-  - Con el indicador multi-periodo refinado (`terminos_en_auge_multi`, 816 episodios en 225 meses) y el calendario base de 11 informes del IPCC (2013–2023, 28 meses en ventana), la media post-IPCC es mayor (6,071 frente a 3,372; $\Delta = +2{,}700$ episodios/mes), pero la diferencia **no es estadísticamente significativa** en el test de permutación circular ($p = 0{,}1324$) ni en `SARIMAX(1,0,0)` sin controles ($p = 0{,}0978$ en niveles; $p = 0{,}1372$ en `log1p`). Tampoco se observa efecto significativo en el calendario ampliado con SREX Completo (13 informes, $p_{\text{perm}} = 0{,}1142$) ni en el volumen de revisiones ($p = 0{,}7872$).
-  - El único escenario que resulta significativo (`13_spm` con SREX SPM en noviembre de 2011, $p_{\text{perm}} = 0{,}0137$) se debe a un artefacto temporal: las ediciones de `2011-11` (37 episodios) comenzaron el 6 y 13 de noviembre —antes de la publicación del SREX (`2011-11-18`)— e incorporaban citas del AR4 (2007).
-  - En predicción fuera de muestra durante el ciclo AR6 (2021–2024), añadir la variable de intervención IPCC apenas reduce el RMSE un 1,3 % (`8,5734` frente a `8,6828`) y no mejora el MAE (`5,6025` frente a `5,5831`). Además, el 68,8 % de los meses anómalos detectados (11 de 16, incluidos los dos mayores picos históricos en `2020-09` y `2020-03`) caen fuera de las ventanas IPCC y responden a reescrituras editoriales internas de Wikipedia.
+### Formulación y propiedades de $H_1$
+- **Afirmación falsable y medible:** $H_0:\Delta \le 0$ frente a $H_1:\Delta > 0$, donde $\Delta = \overline{Y}_{I=1} - \overline{Y}_{I=0}$ mide la diferencia de episodios mensuales de términos en auge (`terminos_en_auge_multi`) entre los meses de publicación de un informe oficial del IPCC y los dos siguientes ($K=3$, calendario base de 11 informes) y el resto de meses.
+- **Tipo de hipótesis:** **comparativa** (ventana post-IPCC frente al resto) con vertiente **predictiva** en E3 (`SARIMAX`), explícitamente **no causal** por tratarse de un registro observacional.
+- **Separación exploratoria:** las preguntas adicionales introducidas en E4 sobre redistribución temática ($D_t$), asociaciones con actividad editorial/señales externas, variación del tono y persistencia se formularon tras conocer E3 y quedan etiquetadas explícitamente como **análisis exploratorio post-E3** para no alterar retrospectivamente $H_1$.
+
+### Veredicto final en cuatro ejes
+1. **Hipótesis ($H_1$): no se confirma (se matiza).** No rechazamos $H_0$ con la evidencia disponible, aunque tampoco demostramos ausencia de efecto.
+2. **Nivel de significación ($\alpha = 0{,}05$):** en el calendario base ($28$ meses en ventana frente a $191$ fuera), observamos `6,071` frente a `3,372` episodios/mes ($\Delta = +2{,}700$), pero la permutación circular unilateral arroja $p = 0{,}1324$ y ninguna de las 24 especificaciones de E3 supera la corrección **FDR** de Benjamini–Hochberg ($q_{\text{base}} = 0{,}2889$; $q_{\min} = 0{,}1644$). La única variante nominal inferior a $0{,}05$ (`13_spm`, $p = 0{,}0137$) se invalida al auditar [`data/processed/dataset_clean.parquet`](data/processed/dataset_clean.parquet): las ediciones de `2011-11` comenzaron el 6 y 13 de noviembre —antes de publicarse el SREX SPM (`2011-11-18`)— y citaban el AR4 (2007). Tampoco ninguna serie climática o económica supera FDR frente a $D_t$.
+3. **Certeza:** **no concluyente.** La magnitud estandarizada es moderada ($d = 0{,}355$), pero el intervalo al 95 % por bootstrap circular en bloques de 6 meses (`[-0,86; +6,54]`) incluye el cero, reflejando baja potencia (11 hitos en 18 años) y alta dinámica interna. En E3, añadir `post_ipcc_11` en `SARIMAX` apenas reduce el RMSE un `1,26 %` (`8,5734` frente a `8,6828`) y empeora ligeramente el MAE (`5,6025` frente a `5,5831`), aunque la tasa de meses anómalos ($Z_{\text{MAD}} > 4{,}0$) es `3,1` veces mayor dentro de ventanas IPCC (`5/28 = 17,9 %`) que fuera (`11/191 = 5,8 %`).
+4. **Relevancia (ampliación exploratoria E4):** la narrativa de Wikipedia no es un espejo automático del calendario del IPCC ni del clima mensual; evoluciona mediante **actividad editorial**, **auge léxico**, **redistribución temática profunda** ($D_t$) y **consolidación a medio plazo**:
+   - **Intensidad temática ($D_t$) más allá del léxico:** en `2013-11` se redistribuyen `11,62 p.p.` de peso LDA con solo `12` revisiones y `0` episodios léxicos; la auditoría del texto muestra la actualización del consenso AR4→AR5 (*«more than 90 % certain»* a *«95–100 % certain»*).
+   - **Asociaciones y tono:** la actividad editorial en niveles se asocia con $D_t$ tras FDR ($\rho = 0{,}395$, $q = 0{,}0457$), debilitándose en primeras diferencias; el tono estimado (RoBERTuito) se vuelve más negativo en etapas recientes (`-0,215` a `-0,365` sobre los 219 meses comparables) y la magnitud de su cambio mensual $|\Delta S_t|$ acompaña a $D_t$ ($\rho = 0{,}664$, $q = 0{,}0091$).
+   - **Persistencia:** `8 de los 10` grandes picos temáticos espaciados $\ge 6$ meses (`80 %`, y `16/22` en el decil superior completo) permanecen más próximos al estado posterior que al previo a los seis meses.
+   - **Pruebas descartadas:** se exploraron modelos `ARCH`/`GARCH`, pero se dejaron fuera del cierre definitivo porque `ARCH-LM` no resistía FDR (`q = 0,0772`), `ARCH(1)` colapsaba a $\alpha = 0$, la ventana cronológica de test (`2024-07..2026-06`) carecía de eventos IPCC y una verosimilitud gaussiana es inadecuada para conteos con `57,3 %` de ceros (se propone `INGARCH` como línea futura).
 
 ---
 
 ## Dataset FAIR en Hugging Face
 
-El dataset multimodal semanal (978 observaciones semanales de enero de 2008 a septiembre de 2026; 16 columnas) está publicado bajo principios FAIR en Hugging Face Datasets:
+El conjunto multimodal semanal (`978` observaciones semanales completas de enero de 2008 a septiembre de 2026; `16` columnas) está publicado en Hugging Face Datasets:
 
-- **Repositorio en Hugging Face:** [miguel-mxrxra04/multimodal-climate-change-2008-2026](https://huggingface.co/datasets/miguel-mxrxra04/multimodal-climate-change-2008-2026)
-- **Artefacto local en Parquet:** [`data/raw/dataset_clima_multimodal_fair.parquet`](data/raw/dataset_clima_multimodal_fair.parquet)
+- **Repositorio:** [miguel-mxrxra04/multimodal-climate-change-2008-2026](https://huggingface.co/datasets/miguel-mxrxra04/multimodal-climate-change-2008-2026)
+- **Copia local congelada:** [`data/raw/dataset_clima_multimodal_fair.parquet`](data/raw/dataset_clima_multimodal_fair.parquet)
 - **Ficha técnica y metadatos FAIR:** [`metadata.md`](metadata.md)
-
-### Carga rápida
 
 ```python
 from datasets import load_dataset
 import pandas as pd
 
-# Opción A: carga directa desde Hugging Face Hub
+# Opción A: carga desde Hugging Face Hub
 ds = load_dataset("miguel-mxrxra04/multimodal-climate-change-2008-2026")
 df_hf = ds["train"].to_pandas()
 
-# Opción B: carga local desde el archivo Parquet
+# Opción B: carga local desde el Parquet congelado
 df_local = pd.read_parquet("data/raw/dataset_clima_multimodal_fair.parquet")
 print(df_local.shape)
 ```
 
-> **Nota:** El Parquet publicado no contiene partición `train`/`test` (Hugging Face muestra `train` por defecto). Cualquier división experimental debe respetar estrictamente el orden cronológico. La ficha original indicaba 977 registros; el artefacto final contiene 978 observaciones semanales completas (`376` textos limpios únicos).
+> **Notas de auditoría:** (1) La ficha inicial en Hugging Face indicaba 977 registros, pero el Parquet congelado contiene **978 semanas completas** (`376` textos limpios únicos); todos los cálculos trabajan sobre el recuento verificado. (2) Durante la captura de E1 la API de GDELT no respondió y `media_volume_norm` se rellenó con una proxy interna de variación de longitud textual, por lo que queda excluida como fuente de prensa externa.
 
 ---
 
-## Ciclo de entregas y documentación
+## Ciclo de entregas y entregables principales
 
-| Entrega | Enfoque | Notebook principal | Documentación |
+| Fase | Enfoque principal | Código / Notebook | Documentación y salidas |
 |---|---|---|---|
-| **Entrega 1** | Recolección multimodal, alineación temporal (`W-SUN`) y publicación FAIR | [`1_dataset_creation.ipynb`](1_dataset_creation.ipynb) | [`metadata.md`](metadata.md) |
-| **Entrega 2** | Limpieza de wikitext, extracción de indicadores (volumen, sentimiento, tópicos LDA y términos en auge) y formulación de $H_1$ | [`2_processing_analysis.ipynb`](2_processing_analysis.ipynb) | [`motivation.md`](motivation.md), [`data_cleaning.md`](data_cleaning.md) |
-| **Entrega 3** | Indicador multi-periodo, diagnóstico de unicidad, estacionariedad, permutación circular, SARIMAX, pronóstico (SARIMA/SES/Holt/LSTM) y anomalías | [`entrega3/notebooks/3_temporal_analysis.ipynb`](entrega3/notebooks/3_temporal_analysis.ipynb) | [`entrega3/analysis.md`](entrega3/analysis.md) |
-| **Entrega 4** | Integración final, memoria científica en LaTeX (máx. 10 páginas) y presentación | — | [`report/outline_report.md`](report/outline_report.md) |
+| **E1** | Recolección multimodal (`W-SUN`, `merge_asof` hacia atrás) y publicación FAIR | [`notebooks/1_dataset_creation.ipynb`](notebooks/1_dataset_creation.ipynb) | [`metadata.md`](metadata.md), [`data/raw/`](data/raw/) |
+| **E2** | Limpieza wikitext, corpus único (`376`), traducción + RoBERTuito, LDA ($K=5$) y auge léxico | [`notebooks/2_processing_analysis.ipynb`](notebooks/2_processing_analysis.ipynb) | [`motivation.md`](motivation.md), [`data_cleaning.md`](data_cleaning.md), [`figures/`](figures/), [`data/processed/`](data/processed/) |
+| **E3** | Indicador multi-periodo (`816` episodios), diagnóstico temporal, permutación circular, `SARIMA`/`SARIMAX`, `SES`, `LSTM` y anomalías | [`notebooks/3_temporal_analysis.ipynb`](notebooks/3_temporal_analysis.ipynb) | [`report/analysis_entrega3.md`](report/analysis_entrega3.md), [`results/`](results/) (`13` CSV y figuras `01`–`06`) |
+| **E4** | Contraste integrado ($d$ Cohen, bootstrap bloques, FDR), $D_t$, asociaciones, tono, persistencia y presentación final | [`notebooks/4_sintesis_y_contraste.ipynb`](notebooks/4_sintesis_y_contraste.ipynb), [`poster/generar_poster.py`](poster/generar_poster.py) | [`results/entrega4/`](results/entrega4/) (`16` CSV y figuras `07`–`10`), [`report/report.pdf`](report/report.pdf), [`poster/Poster_GrupoF_Final.pdf`](poster/Poster_GrupoF_Final.pdf), [`poster/guion_presentacion.pdf`](poster/guion_presentacion.pdf) |
 
 ---
 
@@ -60,14 +65,17 @@ print(df_local.shape)
 
 ```text
 complex-data-analysis/
-├── README.md                                  # Visión general del proyecto (Entregas 1–4)
+├── README.md                                  # Visión general, resultados integrados y guía de reproducción
 ├── LICENSE                                    # Licencia MIT para el código
-├── requirements.txt                           # Dependencias fijadas (Python 3.11+, probado en 3.12)
-├── metadata.md                                # Ficha FAIR, esquema, procedencia y citación (Entrega 1)
-├── motivation.md                              # Objetivos, indicadores, hipótesis y limitaciones (Entrega 2)
-├── data_cleaning.md                           # Auditoría numérica y limpieza de wikitext (Entrega 2)
-├── 1_dataset_creation.ipynb                   # Notebook 1: descarga, alineación y exportación FAIR
-├── 2_processing_analysis.ipynb                # Notebook 2: limpieza, NLP, indicadores e hipótesis inicial
+├── requirements.txt                           # Dependencias principales fijadas (Python 3.12)
+├── metadata.md                                # Ficha FAIR, esquema, procedencia y auditoría (E1)
+├── motivation.md                              # Motivación, indicadores, hipótesis inicial y límites (E2)
+├── data_cleaning.md                           # Limpieza de wikitext y auditoría del corpus (E2)
+├── notebooks/
+│   ├── 1_dataset_creation.ipynb               # E1: descarga, alineación temporal y exportación FAIR
+│   ├── 2_processing_analysis.ipynb            # E2: limpieza, NLP, indicadores e hipótesis inicial
+│   ├── 3_temporal_analysis.ipynb              # E3: series temporales, contraste, pronóstico y anomalías
+│   └── 4_sintesis_y_contraste.ipynb           # E4: integración, bootstrap, FDR, D_t, tono y persistencia
 ├── data/
 │   ├── raw/
 │   │   ├── dataset_clima_multimodal.parquet
@@ -75,64 +83,66 @@ complex-data-analysis/
 │   └── processed/
 │       ├── dataset_clean.parquet              # Serie semanal limpia (978 semanas)
 │       ├── textos_unicos.parquet              # 376 textos limpios únicos
-│       ├── indicadores_mensual.csv            # Tabla mensual consolidada (225 meses)
+│       ├── indicadores_mensual.csv            # Serie mensual consolidada (225 meses)
 │       ├── volumen_semanal.csv / volumen_mensual.csv
 │       ├── sentimiento_semanal.csv / sentimiento_mensual.csv
 │       ├── topicos_semanal.csv / topicos_mensual.csv
 │       ├── palabras_clave_auge.csv / palabras_clave_mensual.csv
 │       └── traducciones.csv
-├── figures/                                   # Gráficos exploratorios de la Entrega 2 (6 PNG)
-├── entrega3/
-│   ├── analysis.md                            # Informe detallado de resultados temporales (Entrega 3)
-│   ├── notebooks/
-│   │   └── 3_temporal_analysis.ipynb          # Notebook 3: análisis temporal, contraste y modelado
-│   └── results/                               # 6 figuras finales (01–06 PNG) y 13 tablas CSV
-└── report/
-    └── outline_report.md                      # Esquema detallado con cifras y figuras para report.tex
+├── figures/                                   # 6 gráficos exploratorios de E2
+├── results/
+│   ├── 01..06_*.png                           # 6 figuras finales de E3 y 13 tablas CSV
+│   └── entrega4/
+│       └── 07..10_*.png                       # 4 figuras finales de E4 y 16 tablas CSV
+├── report/
+│   ├── analysis_entrega3.md                   # Informe técnico de resultados temporales (E3)
+│   ├── report.tex                             # Código fuente LaTeX de la memoria final
+│   └── report.pdf                             # Memoria científica final (10 páginas)
+└── poster/
+    ├── fonts/                                 # Fuentes tipográficas locales (Inter, Lora, Manrope, Space Grotesk)
+    ├── requirements_poster.txt                # Dependencias ligeras para regenerar el póster
+    ├── generar_poster.py                      # Script reproducible del póster definitivo (4K + PDF)
+    ├── Poster_GrupoF_Final.png                # Póster final en resolución 4K (3840x2160)
+    ├── Poster_GrupoF_Final.pdf                # Póster final vectorial/alta resolución para defensa
+    └── guion_presentacion.pdf                 # Guion cronometrado (5 min exposición + Q&A)
 ```
-
-> **Nota sobre archivos auxiliares:** en la raíz se conservan los enunciados (`Enunciado1.pdf`–`Enunciado3.pdf`), archivos de respaldo (`Entrega3_Analisis_Temporal_Completo.ipynb`, copia de `dataset_clima_multimodal_fair.parquet` y `.zip` de entregas previas) e `intent.md`, que no forman parte del flujo de ejecución reproducible principal.
 
 ---
 
-## Guía de reproducción (ejecución de los 3 notebooks en orden)
+## Guía de reproducción
 
-### 1. Requisitos e instalación
-
-Se requiere **Python 3.11 o superior** (las versiones fijadas en [`requirements.txt`](requirements.txt) fueron verificadas en Python 3.12; en particular `scikit-learn==1.9.0` no está disponible para Python 3.10).
-
+### 1. Entorno base (Python 3.12)
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 python3 -m pip install -r requirements.txt
 python3 -m spacy download en_core_web_sm
 ```
+*(Versión del modelo de spaCy utilizada en E2: `en_core_web_sm==3.8.0`.)*
 
-*(Versión del modelo de spaCy utilizada: `en_core_web_sm==3.8.0`.)*
+### 2. Reproducir el cierre de Entrega 4, la memoria y el póster (sin APIs externas)
+El **Notebook 4** lee directamente los artefactos locales congelados de `data/processed/` y `results/` sin reentrenar modelos pesados ni consultar APIs externas:
 
-### 2. Orden de ejecución de los notebooks
+```bash
+# 1. Regenerar todas las tablas y figuras de E4 (results/entrega4/)
+python3 -m nbconvert --to notebook --execute --inplace notebooks/4_sintesis_y_contraste.ipynb
 
-1. **Entrega 1 — [`1_dataset_creation.ipynb`](1_dataset_creation.ipynb)**
-   - Descarga y alinea las fuentes públicas (Wikipedia/MediaWiki, NOAA GML/CPC, NASA GISTEMP, Yahoo Finance y GDELT) sobre la cuadrícula semanal `W-SUN` mediante `merge_asof(direction="backward")`.
-   - Genera `data/raw/dataset_clima_multimodal.parquet` y `data/raw/dataset_clima_multimodal_fair.parquet`.
-   - *Alternativa rápida:* si deseas replicar exactamente los resultados congelados de las Entregas 2 y 3 sin volver a consultar APIs vivas, utiliza directamente el Parquet ya incluido en `data/raw/dataset_clima_multimodal_fair.parquet` o descárgalo desde Hugging Face.
+# 2. Compilar la memoria final (report/report.pdf)
+cd report && pdflatex report.tex && pdflatex report.tex && cd ..
 
-2. **Entrega 2 — [`2_processing_analysis.ipynb`](2_processing_analysis.ipynb)**
-   - Limpia el wikitext (`mwparserfromhell`), deduplica las entradillas, descarga el historial completo de revisiones (13.469 ediciones), traduce al español (`Helsinki-NLP/opus-mt-en-es`) para aplicar sentimiento (`pysentimiento/robertuito-sentiment-analysis`), entrena LDA (5 tópicos en `gensim`) y detecta términos en auge.
-   - Genera todos los ficheros de `data/processed/` (incluido `indicadores_mensual.csv`) y las figuras exploratorias en `figures/`.
+# 3. Regenerar el póster final 4K y PDF (poster/Poster_GrupoF_Final.*)
+python3 poster/generar_poster.py
+```
 
-3. **Entrega 3 — [`entrega3/notebooks/3_temporal_analysis.ipynb`](entrega3/notebooks/3_temporal_analysis.ipynb)**
-   - Lee en modo solo lectura los artefactos de `data/processed/`, construye el indicador multi-periodo (`terminos_en_auge_multi`), ejecuta el diagnóstico de unicidad, pruebas de estacionariedad/estacionalidad, contraste de $H_1$ (permutación circular, perfil de rezagos y SARIMAX con intervención), modelado predictivo (SARIMA, SARIMAX, SES, Holt amortiguado, LSTM en PyTorch y baselines) y detección de anomalías ($Z_{\text{MAD}} > 4{,}0$).
-   - Genera las 6 figuras y 13 tablas CSV en `entrega3/results/`.
+Para reproducir desde cero el pipeline completo histórico de **E1 → E2 → E3 → E4**, ejecuta secuencialmente `notebooks/1_dataset_creation.ipynb`, `notebooks/2_processing_analysis.ipynb`, `notebooks/3_temporal_analysis.ipynb` y `notebooks/4_sintesis_y_contraste.ipynb`. Ten en cuenta que re-ejecutar el Notebook 1 consulta APIs vivas cuyas series históricas pueden recibir revisiones retroactivas.
 
 ---
 
-## Reproducibilidad, limitaciones y licencias
+## Limitaciones y licencias
 
-- **Fuentes vivas:** volver a ejecutar el Notebook 1 consulta APIs públicas cuyas series históricas pueden recibir revisiones retroactivas. Si GDELT no responde, `media_volume_norm` cae en un proxy basado en variación de longitud textual que debe tratarse con cautela.
-- **Limitaciones principales:** baja unicidad textual semanal (`38,45 %` de semanas con texto único; `61,15 %` sin cambios), exceso de ceros en `terminos_en_auge_multi` (`57,3 %` de meses), alcance limitado a la entradilla de Wikipedia en inglés y número reducido de informes IPCC (11–13 eventos en 18 años). Véase el análisis detallado en [`entrega3/analysis.md`](entrega3/analysis.md) y [`motivation.md`](motivation.md).
-- **Licencias:** el código de este repositorio se distribuye bajo licencia **MIT** ([`LICENSE`](LICENSE)). Los datos respetan los términos de sus fuentes originales: texto de Wikipedia bajo **CC BY-SA 4.0**, NOAA y NASA de dominio público (EE. UU.), y condiciones de uso de GDELT y Yahoo Finance (detalles en [`metadata.md`](metadata.md)).
+- **Limitaciones principales:** alcance limitado a la entradilla de Wikipedia en inglés (frente a `revisiones_total`, que abarca todo el artículo), elevada rigidez editorial (`61,15 %` de semanas repetidas y `57,3 %` de ceros en auge léxico), estimación de sentimiento mediante traducción automática + `RoBERTuito`, entrenamiento retrospectivo de LDA y ventanas léxicas centradas, exclusión de `media_volume_norm` como prensa externa y carácter observacional (sin inferencia causal).
+- **Licencias:** código bajo **MIT** ([`LICENSE`](LICENSE)). Datos sujetos a las condiciones de origen: texto de Wikipedia bajo **CC BY-SA 4.0**, NOAA y NASA de dominio público (EE. UU.), y condiciones de Yahoo Finance y GDELT (véase [`metadata.md`](metadata.md)).
 
 ### Autores
-
-Daniel Moraleda Sánchez, Miguel Ángel Morera Hernández, Víctor Pastor López, David Santiago Ruiz y Juan Pablo Asenjo Seoanes — **ETSISI, Universidad Politécnica de Madrid (2026)**.
+Daniel Moraleda Sánchez · Miguel Ángel Morera Hernández · Víctor Pastor López · David Santiago Ruiz · Juan Pablo Asenjo Seoanes  
+**ETSISI – Universidad Politécnica de Madrid (Diciembre de 2026)**

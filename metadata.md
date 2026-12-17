@@ -29,7 +29,7 @@ task_categories:
 
 ## 1. Dataset Summary
 
-Este dataset reúne una observación semanal continua desde enero de 2008 hasta septiembre de 2026 (977 registros) para estudiar la relación temporal entre señales climáticas, macroeconómicas, mediáticas y narrativas. Cada registro combina mediciones numéricas oficiales con la entradilla histórica del artículo *Climate change* de Wikipedia en inglés correspondiente a la fecha de referencia.
+Este dataset reúne una observación semanal continua desde enero de 2008 hasta septiembre de 2026 (978 registros verificados en el Parquet congelado; la tarjeta inicial de Hugging Face indicaba 977) para estudiar la relación temporal entre señales climáticas, macroeconómicas, mediáticas y narrativas. Cada registro combina mediciones numéricas oficiales con la entradilla histórica del artículo *Climate change* de Wikipedia en inglés correspondiente a la fecha de referencia.
 
 El recurso está diseñado para análisis exploratorio, extracción de embeddings densos, cuantificación de velocidad semántica y modelado temporal (VAR / Granger). Las relaciones observadas deben evaluarse con rigor metodológico y no interpretarse de forma determinista sin la debida identificación econométrica.
 
@@ -79,7 +79,7 @@ El notebook obtiene datos de APIs o repositorios públicos de Wikipedia/MediaWik
 
 La revisión de Wikipedia se selecciona con la última revisión disponible hasta cada fecha objetivo. El contenido conserva wikitext para no perder información durante la captura; quien necesite texto limpio debe aplicar un parser y documentar esa transformación.
 
-Si GDELT no responde, el notebook genera una señal proxy basada en la variación de longitud del texto. Esta columna debe inspeccionarse y marcarse como proxy en cualquier análisis que la utilice; no es una medición equivalente de cobertura mediática.
+Si GDELT no responde, el notebook genera una señal proxy basada en la variación de longitud del texto. Esta columna debe inspeccionarse y marcarse como proxy en cualquier análisis que la utilice; en la captura congelada de E1 la API de GDELT no respondió y `media_volume_norm` se rellenó con dicha proxy interna, por lo que queda excluida como cobertura mediática externa en E3–E4.
 
 ### 3.3. Data Processing
 El pipeline verifica de forma estricta las columnas esperadas, la unicidad de `id`, el orden temporal y la regularidad semanal de 7 días, notificando valores anómalos sin realizar imputaciones forzadas. 
@@ -94,7 +94,7 @@ Asimismo, el muestreo semanal puede suavizar eventos de impacto subsemanal. Las 
 ### 3.5. Data Maintenance
 * **Alojamiento:** Repositorio en GitHub (`daaniii22/complex-data-analysis`) y Hugging Face Datasets (`miguel-mxrxra04/multimodal-climate-change-2008-2026`).
 * **Autores:** Daniel Moraleda Sánchez, Miguel Ángel Morera Hernández, Víctor Pastor López, David Santiago Ruiz y Juan Pablo Asenjo Seoanes (ETSISI - UPM).
-* **Ciclo de vida:** El dataset se mantiene congelado para la experimentación académica de la asignatura y es completamente reproducible mediante la ejecución del notebook `dataset_creation.ipynb`.
+* **Ciclo de vida:** El dataset se mantiene congelado para la experimentación académica de la asignatura y es completamente reproducible mediante la ejecución del notebook `notebooks/1_dataset_creation.ipynb`.
 
 ## 4. License
 
@@ -109,7 +109,7 @@ La etiqueta `cc-by-sa-4.0` del front matter describe principalmente el contenido
 
 ## 5. Citation
 
-El dataset se congela para el trabajo académico y se puede regenerar ejecutando `dataset_creation.ipynb`. La fecha de descarga y las versiones de las fuentes deben registrarse cuando se publique una nueva versión en Hugging Face.
+El dataset se congela para el trabajo académico y se puede regenerar ejecutando `notebooks/1_dataset_creation.ipynb`. La fecha de descarga y las versiones de las fuentes deben registrarse cuando se publique una nueva versión en Hugging Face.
 
 ```bibtex
 @dataset{multimodal_climate_time_series_2026,
